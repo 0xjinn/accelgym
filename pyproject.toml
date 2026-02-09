@@ -18,6 +18,9 @@ dev = ["pytest"]
 gemmini = ["gemmini-amaranth @ git+https://github.com/0xjinn/gemmini-amaranth.git"]
 litex = ["litex", "litex-boards", "litedram", "litepcie"]
 
+[tool.setuptools.packages.find]
+include = ["accelgym*"]
+
 [build-system]
 requires = ["setuptools"]
 build-backend = "setuptools.build_meta"

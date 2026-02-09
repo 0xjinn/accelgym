@@ -12,7 +12,7 @@ Usage:
 
 Environment variables:
     VIVADO_REMOTE       SSH host/alias (required)
-    VIVADO_REMOTE_DIR   Remote project directory (default: ~/accelgym)
+    VIVADO_REMOTE_DIR   Remote project directory (default: accelgym)
 """
 
 import os
@@ -27,10 +27,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 def _sync(host, remote_dir, dry_run=False):
     """Rsync the project tree to the remote, if needed."""
     rsync_base = [
-        "rsync", "-az", "--delete",
+        "rsync", "-az",
         "--exclude", "__pycache__/",
-        "--exclude", ".venv/",
-        "--exclude", "build/",
         "--exclude", ".git/",
         str(PROJECT_ROOT) + "/",
         f"{host}:{remote_dir}/",
@@ -77,7 +75,7 @@ def main():
     if not host:
         print("error: VIVADO_REMOTE environment variable not set", file=sys.stderr)
         sys.exit(1)
-    remote_dir = os.environ.get("VIVADO_REMOTE_DIR", "~/accelgym")
+    remote_dir = os.environ.get("VIVADO_REMOTE_DIR", "accelgym")
 
     args = sys.argv[1:]
     dry_run = False
@@ -97,15 +95,13 @@ def main():
 
     # 2. Run remotely
     rel_script = Path(script).resolve().relative_to(PROJECT_ROOT)
-    cmd_parts = ["python3", f"{remote_dir}/{rel_script}"] + script_args
-    remote_cmd = " ".join(shlex.quote(p) for p in cmd_parts)
-    ssh_cmd = f"cd {remote_dir} && {remote_cmd}"
+    ssh_cmd = f"cd {remote_dir} && .venv/bin/python {rel_script} {' '.join(shlex.quote(a) for a in script_args)}"
 
     if dry_run:
         print(f"[dry-run] ssh -tt {host} {ssh_cmd}")
     else:
         print(f"[remote] {ssh_cmd}")
-        ret = subprocess.run(["ssh", "-tt", host, ssh_cmd])
+        ret = subprocess.run(["ssh", host, ssh_cmd])
         if ret.returncode != 0:
             print(f"[remote] build failed (exit {ret.returncode})", file=sys.stderr)
             sys.exit(ret.returncode)
