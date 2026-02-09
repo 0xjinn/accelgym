@@ -1,0 +1,26 @@
+[project]
+name = "accelgym"
+description = "Benchmark for open source ML accelerator designs"
+version = "0.1.0"
+
+requires-python = ">=3.11"
+dependencies = [
+    "amaranth[builtin-yosys]",
+    "numpy",
+]
+
+[project.urls]
+Repository = "https://github.com/0xjinn/accelgym"
+
+[project.optional-dependencies]
+sim = ["cocotb"]
+dev = ["pytest"]
+gemmini = ["gemmini-amaranth @ git+https://github.com/0xjinn/gemmini-amaranth.git"]
+litex = ["litex", "litex-boards", "litedram", "litepcie"]
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.ruff]
+line-length = 120
