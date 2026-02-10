@@ -9,3 +9,4 @@ sim_build/
 *.fst
 verilog/
 .venv
+/env.sh

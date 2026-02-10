@@ -126,7 +126,7 @@ class CmdDeserializer(LiteXModule):
 
 class BaseSoC(SoCCore):
     def __init__(self, variant="cle-215+", sys_clk_freq=100e6, name="Gemmini Acorn",
-                 gemmini_src="gemmini.v", dep=None, with_led_chaser=True, **kwargs):
+                 gemmini_src="gemmini.v", deps=None, with_led_chaser=True, **kwargs):
         platform = sqrl_acorn.Platform(variant=variant)
         print("SYS CLK: ", sys_clk_freq)
 
@@ -247,8 +247,8 @@ class BaseSoC(SoCCore):
 
         # Gemmini ----------------------------------------------------------------------------------
         platform.add_source(gemmini_src)
-        if dep is not None:
-            platform.add_source(dep)
+        for d in (deps or []):
+            platform.add_source(d)
 
         self.specials += Instance("Gemmini",
             # Clock and Reset
@@ -362,28 +362,25 @@ def main():
     parser.add_target_argument("--variant",      default="cle-215+",  help="Board variant.")
     parser.add_target_argument("--sys-clk-freq", default=100e6,       type=float, help="System clock frequency.")
     parser.add_target_argument("--driver",       action="store_true", help="Generate PCIe driver.")
-    parser.add_target_argument("--gemmini",      default=None,        type=str, help="Gemmini Verilog source (default: first file in verilog/).")
-    parser.add_target_argument("--dep",          default=None,        type=str, help="Additional Verilog dependency (default: remaining files in verilog/).")
-    parser.add_target_argument("--name",         default="Gemmini Acorn", type=str, help="SoC identifier.")
+    parser.add_target_argument("--gemmini",      default="verilog/Gemmini.v", type=str, help="Gemmini Verilog source.")
+    parser.add_target_argument("--deps",         default=None,               type=str, help="Additional Verilog deps (comma-separated).")
+    parser.add_target_argument("--name",         default="Gemmini Acorn",    type=str, help="SoC identifier.")
 
     args = parser.parse_args()
 
-    # Auto-discover Verilog sources from verilog/ if not specified
-    if args.gemmini is None:
+    # Auto-discover remaining deps from verilog/ if not specified
+    if args.deps is None:
         from glob import glob as _glob
-        verilog_files = sorted(_glob("verilog/*.v"))
-        if not verilog_files:
-            parser.error("no --gemmini specified and no .v files found in verilog/")
-        args.gemmini = verilog_files[0]
-        if args.dep is None and len(verilog_files) > 1:
-            args.dep = verilog_files[1]
+        args.deps = [f for f in sorted(_glob("verilog/*.v")) if os.path.basename(f) != "Gemmini.v"]
+    else:
+        args.deps = [d.strip() for d in args.deps.split(",")]
 
     soc = BaseSoC(
         variant=args.variant,
         sys_clk_freq=args.sys_clk_freq,
         name=args.name,
         gemmini_src=args.gemmini,
-        dep=args.dep,
+        deps=args.deps,
         **parser.soc_argdict,
     )
 
